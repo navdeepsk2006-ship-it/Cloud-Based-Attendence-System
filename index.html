@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cloud Based Attendance System</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <!-- face-api.js for face recognition (uses models hosted by CDN) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="portalShell" class="portal-shell">
+    <div class="left">
+      <div class="hero-badge">University Attendance Portal</div>
+      <h1>Smart Attendance for Students and Teachers.</h1>
+      <p>Only the sign-in experience is visible first. Once you enter your credentials, the full portal and attendance tools appear.</p>
+
+      <div class="image-grid">
+        <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=900&q=80" alt="Students in a university classroom" />
+        <img src="https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=900&q=80" alt="University campus lecture hall" />
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="box">
+        <div id="login" class="panel active">
+          <h2>Sign In</h2>
+          <p class="panel-subtitle">Access the university attendance portal</p>
+          <input type="email" id="email" placeholder="Email or Staff ID" />
+          <input type="password" id="pass" placeholder="Password" />
+          <button onclick="login()">Sign In</button>
+          <div class="links">
+            <span class="link" onclick="showPanel('teacherLogin')">Teacher Login</span>
+            <span class="link" onclick="showPanel('register')">Create Account</span>
+            <span class="link" onclick="showPanel('forgot')">Forgot Password?</span>
+          </div>
+        </div>
+
+        <div id="teacherLogin" class="panel">
+          <h2>Teacher Login</h2>
+          <p class="panel-subtitle">Staff access</p>
+          <input type="text" id="t_email" placeholder="Teacher ID" />
+          <input type="password" id="t_pass" placeholder="Password" />
+          <button onclick="teacherLogin()">Sign In</button>
+          <div class="links">
+            <span class="link" onclick="showPanel('login')">Student Login</span>
+          </div>
+        </div>
+
+        <div id="register" class="panel">
+          <h2>Create Account</h2>
+          <p class="panel-subtitle">Register for student access</p>
+          <input type="email" id="r_email" placeholder="Email" />
+          <input type="password" id="r_pass" placeholder="Password" />
+          <input type="email" id="r_student_email" placeholder="Alert Email" />
+          <button onclick="registerUser()">Register</button>
+          <div class="links">
+            <span class="link" onclick="showPanel('login')">Already have an account?</span>
+          </div>
+        </div>
+
+        <div id="forgot" class="panel">
+          <h2>Reset Password</h2>
+          <p class="panel-subtitle">Recover your account</p>
+          <input type="email" id="f_email" placeholder="Registered Email" />
+          <input type="password" id="new_pass" placeholder="New Password" />
+          <button onclick="resetPassword()">Reset</button>
+          <div class="links">
+            <span class="link" onclick="showPanel('login')">Back to Sign In</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboardShell" class="dashboard-shell" style="display:none;">
+    <div class="dashboard-header">
+      <div>
+        <h1>Attendance Portal</h1>
+        <p>All portal features appear here after sign in.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img id="headerProfile" src="https://via.placeholder.com/48x48.png?text=U" alt="profile" style="width:48px;height:48px;border-radius:8px;object-fit:cover;border:2px solid #e6eef8" onclick="openProfile()" />
+        <button class="logout-btn" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+
+    <div class="dashboard-main">
+      <aside class="dashboard-left">
+        <div id="studentDashboard" class="dashboard-card">
+          <h2>Student Dashboard</h2>
+          <div class="feature-grid horizontal">
+            <div class="feature-card"><button class="feature-btn" onclick="openFaceEnroll()">Enroll Face</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openFaceCheckin()">Mark Attendance (Face)</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="showRecords()">View Records</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="exportCsv()">Export Report</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openProfile()">Profile</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openTimetable()">Timetable</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openAccounts()">Accounts (Fees)</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openHostel()">Hostel</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openTransport()">Transport</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openResults()">Results</button></div>
+          </div>
+        </div>
+
+        <div id="teacherDashboard" class="dashboard-card" style="display:none;">
+          <h2>Teacher Dashboard</h2>
+          <div class="feature-grid horizontal">
+            <div class="feature-card"><button class="feature-btn" onclick="showRecords()">Review Attendance</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openStudentReports()">Student Reports</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="exportCsv()">Export Excel</button></div>
+            <div class="feature-card"><button class="feature-btn" onclick="openAttendanceTrends()">Monitor Trends</button></div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="dashboard-center">
+        <div id="cameraPanel" class="camera-panel" style="display:none;">
+          <div class="camera-inner">
+            <div class="profile-row">
+              <img id="profilePic" src="https://via.placeholder.com/120x120.png?text=Avatar" alt="Profile" onclick="openProfile()" />
+              <div class="profile-controls">
+                <input type="file" id="uploadPhoto" accept="image/*" onchange="uploadPhoto(event)" />
+                <div id="signedInUser" class="signed-user"></div>
+              </div>
+            </div>
+
+            <h3 id="faceModalTitle">Face Enrollment</h3>
+            <video id="video" autoplay muted playsinline></video>
+            <div class="modal-controls">
+              <input id="studentName" placeholder="Student Name or ID" />
+              <button onclick="captureFace()">Capture</button>
+              <button onclick="closeCameraPanel()">Close</button>
+            </div>
+            <div id="faceMessage" class="message"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="recordsModal" class="modal" style="display:none;">
+    <div class="modal-content records-content">
+      <h3>Attendance Records</h3>
+      <table id="recordsTable">
+        <thead><tr><th>Name/ID</th><th>Time</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="modal-controls"><button onclick="closeRecordsModal()">Close</button></div>
+    </div>
+  </div>
+
+  <!-- Profile modal -->
+  <div id="profileModal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <h3>Student Profile</h3>
+      <form id="profileForm" onsubmit="event.preventDefault(); saveProfile()">
+        <div class="profile-grid">
+          <label>Full name<input id="p_name" disabled /></label>
+          <label>Email<input id="p_email" disabled /></label>
+          <label>UID<input id="p_uid" disabled /></label>
+          <label>Class / Year<input id="p_class" disabled /></label>
+          <label>Degree / Program<input id="p_degree" disabled /></label>
+          <label>Parent name<input id="p_parent" disabled /></label>
+          <label>Parent phone<input id="p_parent_phone" disabled /></label>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+          <button id="profileSaveBtn" type="submit">Save</button>
+          <button id="profileEditBtn" type="button" onclick="enableProfileEditing()">Edit</button>
+          <button type="button" onclick="closeProfile()">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Generic info modal for new features -->
+  <div id="infoModal" class="modal" style="display:none;">
+    <div class="modal-content">
+      <h3 id="infoTitle">Info</h3>
+      <div id="infoBody" style="min-height:120px;width:100%;"></div>
+      <div style="display:flex;justify-content:center;margin-top:10px;"><button onclick="document.getElementById('infoModal').style.display='none'">Close</button></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
